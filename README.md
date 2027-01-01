@@ -22,8 +22,11 @@ $wago = new Wago([
     'appId' => 'APP_ID_ANDA',
     'apiKey' => 'API_KEY_ANDA',
     'webhookSecret' => 'WEBHOOK_SECRET_ANDA' // Opsional, diperlukan untuk validasi webhook
+    // 'isProduction' => false // Opsional: semua transaksi otomatis dikirim dengan is_sandbox = true
 ]);
 ```
+
+Semua request API dikirim ke `https://api.wago-id.web.id/api`. Halaman pembayaran (`checkout_url`) dikembalikan oleh server, jangan disusun manual.
 
 ### Membuat Transaksi
 
@@ -38,6 +41,8 @@ try {
     ]);
     
     print_r($trx);
+    // Respons: ['status', 'checkout_url', 'qris_string', 'data' => [...]]
+    echo $trx['checkout_url'];
 } catch (Exception $e) {
     echo "Error: " . $e->getMessage();
 }

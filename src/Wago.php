@@ -9,6 +9,7 @@ class Wago {
     private $apiKey;
     private $webhookSecret;
     private $baseUrl;
+    private $isSandbox;
 
     public function __construct(array $options) {
         if (empty($options['appId']) || empty($options['apiKey'])) {
@@ -20,10 +21,11 @@ class Wago {
         $this->webhookSecret = $options['webhookSecret'] ?? '';
         
         $isProduction = $options['isProduction'] ?? true;
-        $this->baseUrl = $isProduction ? 'https://pay.wago-id.web.id/api' : 'https://sandbox.wago-id.web.id/api';
+        $this->baseUrl = 'https://api.wago-id.web.id/api';
+        $this->isSandbox = !$isProduction;
     }
 
-    private function request(string $method, string $endpoint, array $data = null) {
+    private function request(string $method, string $endpoint, ?array $data = null) {
         $ch = curl_init($this->baseUrl . $endpoint);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_CUSTOMREQUEST, $method);
@@ -50,7 +52,10 @@ class Wago {
         $decoded = json_decode($response, true);
         
         if ($httpCode >= 400) {
-            $msg = $decoded['message'] ?? $decoded['error'] ?? 'Unknown Error';
+            $msg = 'Unknown Error';
+            if (is_array($decoded)) {
+                $msg = $decoded['message'] ?? $decoded['error'] ?? 'Unknown Error';
+            }
             throw new Exception("WAGO API Error ($httpCode): $msg");
         }
 
@@ -58,7 +63,7 @@ class Wago {
     }
 
     public function createTransaction(array $params) {
-        $payload = array_merge(['app_id' => $this->appId], $params);
+        $payload = array_merge(['app_id' => $this->appId], $this->isSandbox ? ['is_sandbox' => true] : [], $params);
         return $this->request('POST', '/order', $payload);
     }
 
